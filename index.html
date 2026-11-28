@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <meta name="description" content="Organiza y descarga tu lista de compras para cada fin de semana.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <title>Mi mercado de fin de semana</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #20312a;
+      --muted: #6d7a72;
+      --green: #27734c;
+      --green-dark: #1d5b3b;
+      --paper: #ffffff;
+      --background: #f6f7f2;
+      --line: #e6eae3;
+      --soft-green: #edf5ef;
+      --shadow: 0 8px 24px rgba(32, 49, 42, .06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--ink);
+      font: 16px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .page {
+      width: min(100% - 32px, 720px);
+      margin: 0 auto;
+      padding: 28px 0 48px;
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      color: var(--green);
+      font-size: .82rem;
+      font-weight: 750;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 7vw, 2.45rem);
+      letter-spacing: -.045em;
+      line-height: 1.1;
+    }
+
+    .intro { margin: 10px 0 22px; color: var(--muted); }
+
+    .week-card, .add-card, .store-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .week-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+
+    .week-controls { display: flex; align-items: center; gap: 12px; }
+    .week-label { font-weight: 750; }
+    .week-label small {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: .78rem;
+      font-weight: 500;
+    }
+
+    .icon-button, .today-button {
+      min-width: 42px;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .icon-button { font-size: 1.35rem; }
+    .today-button { padding: 0 12px; color: var(--green-dark); font-size: .86rem; font-weight: 700; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid #9bc9a9;
+      outline-offset: 2px;
+    }
+
+    .summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 2px 12px;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .summary strong { color: var(--ink); }
+    .download-button {
+      min-height: 42px;
+      padding: 0 13px;
+      border: 1px solid #cfe0d3;
+      border-radius: 12px;
+      background: var(--soft-green);
+      color: var(--green-dark);
+      font-size: .86rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .download-button:disabled {
+      cursor: not-allowed;
+      opacity: .5;
+    }
+
+    .store-card { overflow: hidden; margin-bottom: 14px; }
+    .store-heading {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 15px 17px;
+      background: var(--soft-green);
+    }
+
+    .store-icon { font-size: 1.25rem; }
+    .store-heading h2 { margin: 0; font-size: 1.05rem; }
+    .store-count { margin-left: auto; color: var(--muted); font-size: .82rem; }
+
+    .product-list { padding: 0 16px; }
+    .product-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 92px 36px;
+      align-items: center;
+      gap: 10px;
+      min-height: 62px;
+      border-bottom: 1px solid var(--line);
+    }
+    .product-row:last-child { border-bottom: 0; }
+
+    .product-label {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      padding: 8px 0;
+      cursor: pointer;
+    }
+
+    .product-label input {
+      width: 21px;
+      height: 21px;
+      margin: 0;
+      accent-color: var(--green);
+      flex: 0 0 auto;
+    }
+
+    .product-name { overflow-wrap: anywhere; }
+    .quantity {
+      width: 100%;
+      min-height: 40px;
+      padding: 7px 9px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .remove-button {
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: #78847c;
+      font-size: 1.2rem;
+    }
+    .remove-button:hover { background: #f7eeee; color: #a33b3b; }
+
+    .empty {
+      padding: 17px 4px;
+      color: var(--muted);
+      font-size: .9rem;
+      text-align: center;
+    }
+
+    .add-card { padding: 17px; margin-top: 20px; }
+    .add-card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    .add-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(140px, .75fr) auto;
+      gap: 9px;
+    }
+
+    .add-form input, .add-form select {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .add-form button {
+      min-height: 46px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--green);
+      color: white;
+      font-weight: 700;
+    }
+    .add-form button:hover { background: var(--green-dark); }
+    .hint { margin: 10px 1px 0; color: var(--muted); font-size: .8rem; }
+    .autosave-note { margin: -5px 2px 12px; }
+    .notice { min-height: 1.3em; margin: 9px 1px 0; color: var(--green-dark); font-size: .85rem; }
+
+    @media (max-width: 540px) {
+      .page { width: min(100% - 24px, 720px); padding-top: 22px; }
+      .week-card { padding: 11px; }
+      .week-controls { gap: 8px; }
+      .week-label { font-size: .91rem; }
+      .today-button { padding: 0 9px; }
+      .add-form { grid-template-columns: 1fr 1fr; }
+      .add-form input { grid-column: 1 / -1; }
+      .add-form button { grid-column: 1 / -1; }
+      .product-row { grid-template-columns: minmax(0, 1fr) 78px 32px; gap: 7px; }
+      .product-list { padding: 0 12px; }
+      .remove-button { width: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="topline"><span aria-hidden="true">●</span> Mi lista de compras</div>
+      <h1>Mercado de fin de semana</h1>
+      <p class="intro">Organiza lo que necesitas comprar y lleva el control de las cantidades.</p>
+    </header>
+
+    <section class="week-card" aria-label="Fin de semana seleccionado">
+      <div class="week-controls">
+        <button class="icon-button" id="previous-week" type="button" aria-label="Fin de semana anterior">‹</button>
+        <div class="week-label" id="week-label"></div>
+        <button class="icon-button" id="next-week" type="button" aria-label="Fin de semana siguiente">›</button>
+      </div>
+      <button class="today-button" id="current-week" type="button">Este fin de semana</button>
+    </section>
+
+    <div class="summary" aria-live="polite">
+      <span id="summary-count"></span>
+      <button class="download-button" id="download-list" type="button" disabled>Descargar lista</button>
+    </div>
+    <p class="hint autosave-note">La lista se guarda automáticamente en este dispositivo.</p>
+    <div id="stores"></div>
+
+    <section class="add-card" aria-labelledby="add-title">
+      <h2 id="add-title">Guardar un producto para próximas compras</h2>
+      <form class="add-form" id="add-form">
+        <input id="product-input" name="product" type="text" maxlength="60" placeholder="Ej. Arroz" aria-label="Nombre del producto" required>
+        <select id="store-input" name="store" aria-label="Tienda">
+          <option value="mercado">Mercado</option>
+          <option value="d1">D1</option>
+          <option value="legumbreria">Legumbrería</option>
+        </select>
+        <button type="submit">Guardar producto</button>
+      </form>
+      <p class="hint">Los productos que guardes aparecerán cada fin de semana. Marca los que necesitas y ajusta la cantidad.</p>
+      <p class="notice" id="notice" role="status"></p>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "mercado-fin-de-semana-v1";
+      var stores = [
+        { id: "mercado", name: "Mercado", icon: "🛒" },
+        { id: "d1", name: "D1", icon: "🏪" },
+        { id: "legumbreria", name: "Legumbrería", icon: "🥬" }
+      ];
+      var data;
+      var selectedWeekend = weekendStart(new Date());
+      var storesElement = document.getElementById("stores");
+      var noticeElement = document.getElementById("notice");
+
+      function weekendStart(date) {
+        var result = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        result.setDate(result.getDate() - ((result.getDay() + 1) % 7));
+        return result;
+      }
+
+      function dateKey(date) {
+        return date.getFullYear() + "-" +
+          String(date.getMonth() + 1).padStart(2, "0") + "-" +
+          String(date.getDate()).padStart(2, "0");
+      }
+
+      function loadData() {
+        try {
+          var saved = localStorage.getItem(STORAGE_KEY);
+          if (!saved) return { products: [], weekends: {} };
+          var parsed = JSON.parse(saved);
+          if (!parsed || !Array.isArray(parsed.products) || !parsed.weekends || typeof parsed.weekends !== "object") {
+            throw new Error("Los datos guardados no tienen el formato esperado.");
+          }
+          return parsed;
+        } catch (error) {
+          noticeElement.textContent = "No se pudieron leer los datos guardados. Revisa la configuración de almacenamiento de este navegador.";
+          return { products: [], weekends: {} };
+        }
+      }
+
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          noticeElement.textContent = "";
+          return true;
+        } catch (error) {
+          noticeElement.textContent = "No se pudo guardar. Revisa el espacio disponible o la configuración del navegador.";
+          return false;
+        }
+      }
+
+      function formatWeekend(date) {
+        var end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+        var options = { day: "numeric", month: "short" };
+        var startText = new Intl.DateTimeFormat("es-CO", options).format(date);
+        var endText = new Intl.DateTimeFormat("es-CO", options).format(end);
+        document.getElementById("week-label").innerHTML =
+          escapeHtml(startText + " – " + endText) +
+          "<small>" + date.getFullYear() + "</small>";
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function (character) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character];
+        });
+      }
+
+      function render() {
+        formatWeekend(selectedWeekend);
+        var key = dateKey(selectedWeekend);
+        var weekend = data.weekends[key] || {};
+        var selectedCount = 0;
+        var sections = stores.map(function (store) {
+          var products = data.products.filter(function (product) {
+            return product.store === store.id;
+          });
+          var checkedCount = products.filter(function (product) {
+            return Boolean(weekend[product.id] && weekend[product.id].checked);
+          }).length;
+          selectedCount += checkedCount;
+          var rows = products.map(function (product) {
+            var item = weekend[product.id] || { checked: false, quantity: "1" };
+            return '<div class="product-row">' +
+              '<label class="product-label">' +
+                '<input type="checkbox" data-action="check" data-id="' + escapeHtml(product.id) + '"' + (item.checked ? " checked" : "") + '>' +
+                '<span class="product-name">' + escapeHtml(product.name) + '</span>' +
+              '</label>' +
+              '<input class="quantity" type="text" inputmode="decimal" maxlength="20" aria-label="Cantidad de ' + escapeHtml(product.name) + '"' +
+                ' placeholder="Cantidad" value="' + escapeHtml(item.quantity || "") + '"' +
+                ' data-action="quantity" data-id="' + escapeHtml(product.id) + '">' +
+              '<button class="remove-button" type="button" data-action="remove" data-id="' + escapeHtml(product.id) + '"' +
+                ' aria-label="Eliminar ' + escapeHtml(product.name) + '" title="Eliminar producto">×</button>' +
+            '</div>';
+          }).join("");
+
+          return '<section class="store-card" aria-labelledby="heading-' + store.id + '">' +
+            '<div class="store-heading"><span class="store-icon" aria-hidden="true">' + store.icon + '</span>' +
+            '<h2 id="heading-' + store.id + '">' + store.name + '</h2>' +
+            '<span class="store-count">' + checkedCount + ' por comprar</span></div>' +
+            '<div class="product-list">' + (rows || '<div class="empty">Aún no tienes productos guardados aquí.</div>') + '</div>' +
+          '</section>';
+        }).join("");
+
+        storesElement.innerHTML = sections;
+        document.getElementById("summary-count").innerHTML =
+          "<strong>" + selectedCount + "</strong> " + (selectedCount === 1 ? "producto marcado" : "productos marcados") + " para comprar";
+        document.getElementById("download-list").disabled = selectedCount === 0;
+      }
+
+      function downloadSelectedItems() {
+        var weekend = data.weekends[dateKey(selectedWeekend)] || {};
+        var lines = ["Mi lista de compras", "Fin de semana: " +
+          new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", year: "numeric" }).format(selectedWeekend), ""];
+        var selectedCount = 0;
+
+        stores.forEach(function (store) {
+          var selectedProducts = data.products.filter(function (product) {
+            return product.store === store.id && weekend[product.id] && weekend[product.id].checked;
+          });
+          if (selectedProducts.length === 0) return;
+
+          lines.push(store.name);
+          selectedProducts.forEach(function (product) {
+            var quantity = weekend[product.id].quantity;
+            lines.push("- " + product.name + (quantity ? " — " + quantity : ""));
+            selectedCount++;
+          });
+          lines.push("");
+        });
+
+        if (selectedCount === 0) return;
+
+        var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/plain;charset=utf-8" });
+        var downloadUrl = URL.createObjectURL(blob);
+        var link = document.createElement("a");
+        link.href = downloadUrl;
+        link.download = "lista-mercado-" + dateKey(selectedWeekend) + ".txt";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(function () { URL.revokeObjectURL(downloadUrl); }, 1000);
+        noticeElement.textContent = "La descarga de la lista comenzó.";
+      }
+
+      function getWeekend() {
+        var key = dateKey(selectedWeekend);
+        if (!data.weekends[key]) data.weekends[key] = {};
+        return data.weekends[key];
+      }
+
+      storesElement.addEventListener("change", function (event) {
+        var action = event.target.getAttribute("data-action");
+        var id = event.target.getAttribute("data-id");
+        if (!id) return;
+        var weekend = getWeekend();
+        if (action === "check") {
+          var item = weekend[id] || { quantity: "1" };
+          item.checked = event.target.checked;
+          weekend[id] = item;
+          saveData();
+          render();
+        } else if (action === "quantity") {
+          var quantityItem = weekend[id] || { checked: false };
+          quantityItem.quantity = event.target.value;
+          weekend[id] = quantityItem;
+          saveData();
+        }
+      });
+
+      storesElement.addEventListener("input", function (event) {
+        if (event.target.getAttribute("data-action") !== "quantity") return;
+        var id = event.target.getAttribute("data-id");
+        var weekend = getWeekend();
+        var item = weekend[id] || { checked: false };
+        item.quantity = event.target.value;
+        weekend[id] = item;
+        saveData();
+      });
+
+      storesElement.addEventListener("click", function (event) {
+        var button = event.target.closest("button[data-action='remove']");
+        if (!button) return;
+        var product = data.products.find(function (item) { return item.id === button.getAttribute("data-id"); });
+        if (!product || !window.confirm('¿Eliminar "' + product.name + '" de tus productos guardados?')) return;
+        data.products = data.products.filter(function (item) { return item.id !== product.id; });
+        Object.keys(data.weekends).forEach(function (key) { delete data.weekends[key][product.id]; });
+        saveData();
+        render();
+      });
+
+      document.getElementById("add-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var input = document.getElementById("product-input");
+        var name = input.value.trim();
+        if (!name) {
+          input.focus();
+          return;
+        }
+        var store = document.getElementById("store-input").value;
+        var duplicate = data.products.some(function (product) {
+          return product.store === store && product.name.toLocaleLowerCase() === name.toLocaleLowerCase();
+        });
+        if (duplicate) {
+          noticeElement.textContent = "Ese producto ya está guardado en esta sección.";
+          input.focus();
+          return;
+        }
+        data.products.push({ id: String(Date.now()) + Math.random().toString(36).slice(2, 8), name: name, store: store });
+        if (saveData()) {
+          input.value = "";
+          noticeElement.textContent = "Producto guardado para tus próximos fines de semana.";
+          render();
+          input.focus();
+        }
+      });
+
+      document.getElementById("previous-week").addEventListener("click", function () {
+        selectedWeekend.setDate(selectedWeekend.getDate() - 7);
+        render();
+      });
+      document.getElementById("next-week").addEventListener("click", function () {
+        selectedWeekend.setDate(selectedWeekend.getDate() + 7);
+        render();
+      });
+      document.getElementById("current-week").addEventListener("click", function () {
+        selectedWeekend = weekendStart(new Date());
+        render();
+      });
+      document.getElementById("download-list").addEventListener("click", downloadSelectedItems);
+
+      data = loadData();
+      render();
+
+      if ("serviceWorker" in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register("./sw.js").catch(function (error) {
+          console.error("No se pudo registrar el modo sin conexión.", error);
+          noticeElement.textContent = "No se pudo activar el modo sin conexión. Puedes seguir usando la lista en línea.";
+        });
+      }
+    }());
+  </script>
+</body>
+</html>
