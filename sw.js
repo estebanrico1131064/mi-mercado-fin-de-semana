@@ -1,6 +1,6 @@
 "use strict";
 
-var CACHE_NAME = "mi-mercado-v1";
+var CACHE_NAME = "mi-mercado-v2";
 var APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", function (event) {
