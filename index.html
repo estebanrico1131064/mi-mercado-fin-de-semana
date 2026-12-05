@@ -400,8 +400,12 @@
 
       function downloadSelectedItems() {
         var weekend = data.weekends[dateKey(selectedWeekend)] || {};
-        var lines = ["Mi lista de compras", "Fin de semana: " +
-          new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", year: "numeric" }).format(selectedWeekend), ""];
+        var dateText = new Intl.DateTimeFormat("es-CO", {
+          day: "numeric",
+          month: "long",
+          year: "numeric"
+        }).format(selectedWeekend);
+        var sections = [];
         var selectedCount = 0;
 
         stores.forEach(function (store) {
@@ -410,27 +414,66 @@
           });
           if (selectedProducts.length === 0) return;
 
-          lines.push(store.name);
-          selectedProducts.forEach(function (product) {
+          var items = selectedProducts.map(function (product) {
             var quantity = weekend[product.id].quantity;
-            lines.push("- " + product.name + (quantity ? " — " + quantity : ""));
-            selectedCount++;
-          });
-          lines.push("");
+            var itemIndex = selectedCount++;
+            return '<label class="item" for="item-' + itemIndex + '">' +
+              '<input id="item-' + itemIndex + '" type="checkbox" class="item-check">' +
+              '<span class="item-copy"><span class="item-name">' + escapeHtml(product.name) + '</span>' +
+              (quantity ? '<span class="item-quantity">' + escapeHtml(quantity) + '</span>' : '') +
+              '</span></label>';
+          }).join("");
+
+          sections.push('<section class="store"><h2><span aria-hidden="true">' + store.icon +
+            '</span> ' + escapeHtml(store.name) + '</h2><div class="items">' + items + '</div></section>');
         });
 
         if (selectedCount === 0) return;
 
-        var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/plain;charset=utf-8" });
+        var html = '<!doctype html><html lang="es"><head><meta charset="utf-8">' +
+          '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+          '<meta name="theme-color" content="#f5f7f1"><title>Mi lista del mercado</title>' +
+          '<style>' +
+            ':root{color-scheme:light;--ink:#20352b;--muted:#708077;--green:#28734c;--paper:#fff;--line:#e4eae2;--bg:#f5f7f1}' +
+            '*{box-sizing:border-box}body{margin:0;padding:28px 16px 48px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}' +
+            '.page{max-width:680px;margin:0 auto}.topline{color:var(--green);font-size:.78rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}' +
+            'header{padding:10px 4px 20px}h1{margin:5px 0;font-size:clamp(2rem,7vw,2.7rem);letter-spacing:-.05em;line-height:1.1}' +
+            '.date{margin:8px 0 0;color:var(--muted);text-transform:capitalize}.progress-card,.store{margin:0 0 14px;border:1px solid var(--line);border-radius:18px;background:var(--paper);box-shadow:0 8px 24px rgba(32,53,43,.05)}' +
+            '.progress-card{padding:17px}.progress-row{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px}.progress-row strong{color:var(--green)}' +
+            'progress{display:block;width:100%;height:10px;overflow:hidden;border:0;border-radius:99px;background:#e8eee8;accent-color:var(--green)}progress::-webkit-progress-bar{border-radius:99px;background:#e8eee8}progress::-webkit-progress-value{border-radius:99px;background:var(--green)}progress::-moz-progress-bar{border-radius:99px;background:var(--green)}' +
+            '.store{overflow:hidden}.store h2{display:flex;align-items:center;gap:9px;margin:0;padding:14px 17px;background:#edf5ee;font-size:1.05rem}' +
+            '.items{padding:0 17px}.item{display:flex;align-items:center;gap:13px;min-height:60px;border-bottom:1px solid var(--line);cursor:pointer}.item:last-child{border-bottom:0}' +
+            '.item-check{width:22px;height:22px;flex:0 0 auto;margin:0;accent-color:var(--green)}.item-copy{display:flex;flex:1;align-items:center;justify-content:space-between;gap:12px;min-width:0}.item-name{overflow-wrap:anywhere}.item-quantity{color:var(--muted);font-size:.9rem;text-align:right}.item-check:checked+.item-copy .item-name{color:var(--muted);text-decoration:line-through}' +
+            '.actions{display:flex;justify-content:flex-end;margin-top:18px}.reset{min-height:42px;padding:0 14px;border:1px solid #cfe0d3;border-radius:12px;background:#edf5ee;color:#1d5b3b;font:inherit;font-weight:700;cursor:pointer}' +
+            'button:focus-visible,input:focus-visible{outline:3px solid #9bc9a9;outline-offset:3px}.footer{margin-top:20px;color:var(--muted);font-size:.82rem;text-align:center}' +
+            '@media(max-width:420px){body{padding:20px 12px 36px}.progress-card{padding:14px}.items{padding:0 13px}}' +
+            '@media print{body{padding:0;background:#fff}.progress-card,.store{box-shadow:none;break-inside:avoid}.actions{display:none}.footer{margin-top:12px}}' +
+          '</style></head><body><main class="page">' +
+          '<header><div class="topline">Mi lista de compras</div><h1>Mercado de fin de semana</h1>' +
+          '<p class="date">' + escapeHtml(dateText) + '</p></header>' +
+          '<section class="progress-card" aria-label="Progreso de la compra"><div class="progress-row" aria-live="polite">' +
+          '<span id="progress-text">0 de ' + selectedCount + ' productos recogidos</span><strong id="progress-percent">0%</strong></div>' +
+          '<progress id="progress-bar" value="0" max="' + selectedCount + '" aria-label="Progreso de productos recogidos"></progress></section>' +
+          sections.join("") +
+          '<div class="actions"><button class="reset" id="reset-list" type="button">Desmarcar todo</button></div>' +
+          '<p class="footer">Marca cada producto a medida que lo recoges. ¡Que tengas un buen mercado!</p>' +
+          '</main><script>(function(){var checks=Array.prototype.slice.call(document.querySelectorAll(".item-check"));' +
+          'var text=document.getElementById("progress-text"),percent=document.getElementById("progress-percent"),bar=document.getElementById("progress-bar");' +
+          'function update(){var done=checks.filter(function(check){return check.checked;}).length;' +
+          'text.textContent=done+" de "+checks.length+" productos recogidos";percent.textContent=Math.round(done/checks.length*100)+"%";bar.value=done;}' +
+          'checks.forEach(function(check){check.addEventListener("change",update);});' +
+          'document.getElementById("reset-list").addEventListener("click",function(){checks.forEach(function(check){check.checked=false;});update();});' +
+          'update();}());</scr' + 'ipt></body></html>';
+        var blob = new Blob(["\uFEFF" + html], { type: "text/html;charset=utf-8" });
         var downloadUrl = URL.createObjectURL(blob);
         var link = document.createElement("a");
         link.href = downloadUrl;
-        link.download = "lista-mercado-" + dateKey(selectedWeekend) + ".txt";
+        link.download = "lista-mercado-" + dateKey(selectedWeekend) + ".html";
         document.body.appendChild(link);
         link.click();
         link.remove();
         window.setTimeout(function () { URL.revokeObjectURL(downloadUrl); }, 1000);
-        noticeElement.textContent = "La descarga de la lista comenzó.";
+        noticeElement.textContent = "Tu lista interactiva en HTML se está descargando.";
       }
 
       function getWeekend() {
